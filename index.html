@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c9a84c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Narrativa X">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js');
+    });
+  }
+</script>
+
+<title>NARRATIVA X — Histórias Interativas</title>
+
+<style>
+  :root {
+    --bg: #0a0908;
+    --bg2: #110f0e;
+    --bg3: #1a1715;
+    --card: #1e1b18;
+    --border: #2e2924;
+    --gold: #c9a84c;
+    --gold2: #e8c97a;
+    --red: #c0392b;
+    --red2: #e74c3c;
+    --teal: #1abc9c;
+    --blue: #3498db;
+    --purple: #8e44ad;
+    --text: #e8e0d5;
+    --text2: #9b9087;
+    --text3: #5c5650;
+    --white: #f5f0e8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Palatino, 'Palatino Linotype', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRAIN OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.4;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ══════════════════════════════════════════
+     HOME SCREEN
+  ══════════════════════════════════════════ */
+  #home {
+    background: radial-gradient(ellipse 80% 60% at 50% 20%, #1a1209 0%, #0a0908 70%);
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .home-bg-lines {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 60px, rgba(201,168,76,0.03) 60px, rgba(201,168,76,0.03) 61px),
+      repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(201,168,76,0.03) 60px, rgba(201,168,76,0.03) 61px);
+  }
+
+  .home-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    animation: orb-drift 8s ease-in-out infinite alternate;
+  }
+  .home-orb.o1 { width: 500px; height: 500px; top: -100px; left: -100px; background: rgba(201,168,76,0.06); }
+  .home-orb.o2 { width: 400px; height: 400px; bottom: -80px; right: -80px; background: rgba(192,57,43,0.06); animation-delay: -4s; }
+
+  @keyframes orb-drift { from { transform: translate(0,0) scale(1); } to { transform: translate(30px,20px) scale(1.1); } }
+
+  .home-content { position: relative; text-align: center; max-width: 700px; padding: 40px 24px; }
+
+  .home-eyebrow {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fade-up 0.8s 0.2s forwards;
+  }
+
+  .home-title {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(56px, 12vw, 96px);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -2px;
+    color: var(--white);
+    margin-bottom: 8px;
+    opacity: 0;
+    animation: fade-up 0.8s 0.4s forwards;
+  }
+
+  .home-title span {
+    display: block;
+    font-style: italic;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold2) 50%, var(--gold) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .home-sub {
+    font-size: 18px;
+    color: var(--text2);
+    font-style: italic;
+    margin: 24px 0 48px;
+    line-height: 1.6;
+    opacity: 0;
+    animation: fade-up 0.8s 0.6s forwards;
+  }
+
+  .home-cta {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: var(--gold);
+    color: #0a0908;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 18px 40px;
+    border: none; cursor: pointer;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: all 0.3s;
+    opacity: 0;
+    animation: fade-up 0.8s 0.8s forwards;
+  }
+  .home-cta:hover { background: var(--gold2); transform: translateY(-2px); box-shadow: 0 12px 40px rgba(201,168,76,0.3); }
+
+  .home-stats {
+    display: flex; gap: 48px; justify-content: center; margin-top: 64px;
+    opacity: 0; animation: fade-up 0.8s 1s forwards;
+  }
+  .stat { text-align: center; }
+  .stat-num { font-family: Georgia, 'Times New Roman', serif; font-size: 32px; font-weight: 700; color: var(--gold); }
+  .stat-label { font-family: 'Courier New', Courier, monospace; font-size: 10px; letter-spacing: 3px; color: var(--text3); text-transform: uppercase; margin-top: 4px; }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ══════════════════════════════════════════
+     GENRE SELECT SCREEN
+  ══════════════════════════════════════════ */
+  #genre-select {
+    background: var(--bg);
+    padding: 0;
+  }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,9,8,0.8);
+    backdrop-filter: blur(20px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-logo {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 20px; font-weight: 900; font-style: italic;
+    color: var(--gold);
+    letter-spacing: -0.5px;
+  }
+  .topbar-nav { display: flex; gap: 8px; }
+  .nav-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text2); font-family: 'Courier New', Courier, monospace;
+    font-size: 11px; letter-spacing: 1px; padding: 8px 16px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .nav-btn:hover, .nav-btn.active { border-color: var(--gold); color: var(--gold); }
+
+  .genre-header { padding: 48px 32px 32px; text-align: center; }
+  .section-label {
+    font-family: 'Courier New', Courier, monospace; font-size: 11px;
+    letter-spacing: 5px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 16px;
+  }
+  .section-title {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(32px, 5vw, 52px); font-weight: 900;
+    color: var(--white); line-height: 1.1;
+  }
+  .section-title em { font-style: italic; color: var(--gold); }
+
+  .genres-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    padding: 0 32px 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .genre-card {
+    position: relative; overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 28px 24px;
+    cursor: pointer;
+    transition: all 0.3s;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .genre-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--card-accent, rgba(201,168,76,0.1)) 0%, transparent 60%);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .genre-card:hover { border-color: var(--gold); transform: translateY(-4px); box-shadow: 0 16px 48px rgba(0,0,0,0.5); }
+  .genre-card:hover::before { opacity: 1; }
+  .genre-card.selected { border-color: var(--gold); background: #221e18; }
+  .genre-card.selected::before { opacity: 1; }
+
+  .genre-emoji { font-size: 36px; margin-bottom: 12px; display: block; filter: grayscale(0.3); }
+  .genre-name { font-family: Georgia, 'Times New Roman', serif; font-size: 20px; font-weight: 700; color: var(--white); margin-bottom: 6px; }
+  .genre-desc { font-size: 13px; color: var(--text2); line-height: 1.5; }
+  .genre-count { font-family: 'Courier New', Courier, monospace; font-size: 10px; color: var(--text3); margin-top: 12px; }
+
+  .genre-corner { position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+  .genre-action { padding: 0 32px 48px; max-width: 1200px; margin: 0 auto; }
+  .big-btn {
+    width: 100%;
+    background: var(--gold);
+    color: #0a0908;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px; font-weight: 700;
+    letter-spacing: 3px; text-transform: uppercase;
+    padding: 20px; border: none; cursor: pointer;
+    clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+    transition: all 0.3s;
+    display: none;
+  }
+  .big-btn:hover { background: var(--gold2); box-shadow: 0 8px 32px rgba(201,168,76,0.3); }
+  .big-btn.visible { display: block; animation: fade-up 0.4s forwards; }
+
+  /* ══════════════════════════════════════════
+     STORY SCREEN
+  ══════════════════════════════════════════ */
+  #story {
+    background: var(--bg);
+    flex-direction: column;
+  }
+
+  .story-progress-bar {
+    height: 3px; background: var(--border);
+    position: sticky; top: 57px; z-index: 99;
+  }
+  .story-progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold2));
+    transition: width 1s ease;
+  }
+
+  .story-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    flex: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 0 32px;
+  }
+
+  .story-main { padding: 40px 40px 40px 0; border-right: 1px solid var(--border); }
+
+  .chapter-label {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px; letter-spacing: 5px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .chapter-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .chapter-title {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(28px, 4vw, 44px); font-weight: 900;
+    color: var(--white); line-height: 1.15;
+    margin-bottom: 32px;
+  }
+
+  .story-image-wrap {
+    width: 100%; aspect-ratio: 16/7;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    margin-bottom: 32px;
+    overflow: hidden; position: relative;
+  }
+  .story-image-wrap img {
+    width: 100%; height: 100%; object-fit: cover;
+    filter: sepia(0.3) contrast(1.1);
+    transition: opacity 0.5s;
+  }
+  .story-image-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #15120f 0%, #0a0908 100%);
+    font-size: 64px;
+  }
+  .image-caption {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 8px 16px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.8));
+    font-family: 'Courier New', Courier, monospace; font-size: 10px;
+    color: var(--text3); letter-spacing: 2px; text-transform: uppercase;
+  }
+
+  .story-text {
+    font-size: 18px; line-height: 1.85;
+    color: var(--text);
+    margin-bottom: 40px;
+  }
+  .story-text p { margin-bottom: 20px; }
+  .story-text p:first-child::first-letter {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 64px; font-weight: 900;
+    float: left; line-height: 0.75;
+    margin: 8px 12px 0 0;
+    color: var(--gold);
+  }
+
+  .cliffhanger {
+    border-left: 3px solid var(--gold);
+    padding: 16px 24px;
+    background: rgba(201,168,76,0.05);
+    margin: 32px 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--white);
+  }
+
+  .choices-section { margin-top: 40px; }
+  .choices-title {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px; letter-spacing: 4px; text-transform: uppercase;
+    color: var(--text3); margin-bottom: 16px;
+  }
+  .choices-grid { display: flex; flex-direction: column; gap: 12px; }
+
+  .choice-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: Palatino, 'Palatino Linotype', Georgia, serif;
+    font-size: 17px;
+    padding: 20px 24px;
+    text-align: left; cursor: pointer;
+    transition: all 0.25s;
+    display: flex; align-items: center; gap: 16px;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    position: relative; overflow: hidden;
+  }
+  .choice-btn::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--gold); transform: scaleY(0);
+    transition: transform 0.25s;
+  }
+  .choice-btn:hover { border-color: var(--gold); background: #221e18; padding-left: 28px; }
+  .choice-btn:hover::before { transform: scaleY(1); }
+
+  .choice-letter {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px; color: var(--gold);
+    background: rgba(201,168,76,0.1);
+    padding: 4px 8px;
+    flex-shrink: 0;
+  }
+
+  .continue-btn {
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+    padding: 16px 32px; cursor: pointer;
+    margin-top: 32px;
+    transition: all 0.3s;
+    display: none;
+  }
+  .continue-btn:hover { background: rgba(201,168,76,0.1); }
+  .continue-btn.visible { display: inline-flex; align-items: center; gap: 12px; }
+
+  /* SIDEBAR */
+  .story-sidebar { padding: 40px 0 40px 32px; }
+
+  .sidebar-block {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 20px; margin-bottom: 20px;
+  }
+  .sidebar-title {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 10px; letter-spacing: 4px; text-transform: uppercase;
+    color: var(--text3); margin-bottom: 16px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+
+  .chapters-list { display: flex; flex-direction: column; gap: 4px; }
+  .chapter-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px;
+    font-size: 13px; color: var(--text2);
+    transition: all 0.2s;
+  }
+  .chapter-item.done { color: var(--text); }
+  .chapter-item.active { color: var(--gold); background: rgba(201,168,76,0.05); }
+  .chapter-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border); flex-shrink: 0;
+  }
+  .chapter-item.done .chapter-dot { background: var(--teal); }
+  .chapter-item.active .chapter-dot { background: var(--gold); box-shadow: 0 0 8px rgba(201,168,76,0.6); }
+
+  .choice-history { display: flex; flex-direction: column; gap: 8px; }
+  .choice-tag {
+    font-size: 12px; color: var(--text2);
+    padding: 6px 10px; background: var(--bg3);
+    border-left: 2px solid var(--gold);
+  }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-box { background: var(--bg3); padding: 12px; text-align: center; }
+  .stat-box-num { font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 700; color: var(--gold); }
+  .stat-box-label { font-family: 'Courier New', Courier, monospace; font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 2px; }
+
+  /* ── LOADING ANIMATION ── */
+  .loading-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 24px;
+  }
+  .loading-overlay.hidden { display: none; }
+  .loading-logo { font-family: Georgia, 'Times New Roman', serif; font-size: 48px; font-weight: 900; font-style: italic; color: var(--gold); }
+  .loading-bar-wrap { width: 200px; height: 2px; background: var(--border); overflow: hidden; }
+  .loading-bar { height: 100%; background: var(--gold); animation: loading-slide 1.5s ease-in-out infinite; }
+  @keyframes loading-slide { 0% { width: 0; margin-left: 0; } 50% { width: 60%; } 100% { width: 0; margin-left: 100%; } }
+  .loading-text { font-family: 'Courier New', Courier, monospace; font-size: 11px; letter-spacing: 3px; color: var(--text3); text-transform: uppercase; }
+
+  /* ── TYPING CURSOR ── */
+  .typing::after { content: '▌'; animation: blink 1s step-end infinite; color: var(--gold); }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ── FINAL SCREEN ── */
+  #ending {
+    background: var(--bg);
+    align-items: center; justify-content: center;
+    text-align: center; padding: 48px 24px;
+  }
+  .ending-emblem { font-size: 80px; margin-bottom: 32px; }
+  .ending-type { font-family: 'Courier New', Courier, monospace; font-size: 11px; letter-spacing: 5px; text-transform: uppercase; color: var(--gold); margin-bottom: 16px; }
+  .ending-title { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(36px, 6vw, 64px); font-weight: 900; color: var(--white); margin-bottom: 24px; }
+  .ending-text { font-size: 18px; color: var(--text2); max-width: 600px; margin: 0 auto 48px; line-height: 1.8; font-style: italic; }
+  .ending-actions { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .end-btn { padding: 14px 28px; font-family: 'Courier New', Courier, monospace; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.3s; }
+  .end-btn-primary { background: var(--gold); color: #0a0908; border: none; }
+  .end-btn-primary:hover { background: var(--gold2); }
+  .end-btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+  .end-btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+  .achievements-earned { margin: 32px auto; max-width: 500px; }
+  .ach-title { font-family: 'Courier New', Courier, monospace; font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+  .ach-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .ach-badge { background: var(--card); border: 1px solid var(--border); padding: 8px 16px; font-size: 13px; color: var(--text2); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 32px; right: 32px; z-index: 2000;
+    background: var(--card); border: 1px solid var(--gold);
+    padding: 16px 24px;
+    font-family: 'Courier New', Courier, monospace; font-size: 12px; color: var(--gold);
+    transform: translateY(100px); opacity: 0;
+    transition: all 0.4s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+
+  /* ══════════════════════════════════════════
+     CUSTOM GENRE MODAL
+  ══════════════════════════════════════════ */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal-box {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    width: 100%; max-width: 680px;
+    max-height: 90vh; overflow-y: auto;
+    transform: translateY(30px);
+    transition: transform 0.3s;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  }
+  .modal-overlay.open .modal-box { transform: translateY(0); }
+
+  .modal-header {
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  }
+  .modal-header-text {}
+  .modal-eyebrow { font-family: 'Courier New', Courier, monospace; font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+  .modal-title { font-family: Georgia, 'Times New Roman', serif; font-size: 28px; font-weight: 900; color: var(--white); }
+  .modal-close {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text2); width: 36px; height: 36px; flex-shrink: 0;
+    cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { border-color: var(--red2); color: var(--red2); }
+
+  .modal-body { padding: 28px 32px; display: flex; flex-direction: column; gap: 22px; }
+
+  .field-group { display: flex; flex-direction: column; gap: 8px; }
+  .field-label {
+    font-family: 'Courier New', Courier, monospace; font-size: 10px;
+    letter-spacing: 3px; text-transform: uppercase; color: var(--gold);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .field-label span { color: var(--text3); font-size: 9px; }
+  .field-input, .field-textarea, .field-select {
+    background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text); font-family: Palatino, 'Palatino Linotype', Georgia, serif; font-size: 16px;
+    padding: 12px 16px; width: 100%;
+    transition: border-color 0.2s; outline: none;
+    resize: none;
+  }
+  .field-input::placeholder, .field-textarea::placeholder { color: var(--text3); font-style: italic; }
+  .field-input:focus, .field-textarea:focus { border-color: var(--gold); }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .chars-grid {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .char-row {
+    display: grid; grid-template-columns: 1fr 1fr 36px; gap: 8px; align-items: center;
+  }
+  .char-remove {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text3); width: 36px; height: 38px; cursor: pointer;
+    font-size: 16px; transition: all 0.2s; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .char-remove:hover { border-color: var(--red2); color: var(--red2); }
+  .add-char-btn {
+    background: transparent; border: 1px dashed var(--border);
+    color: var(--text3); font-family: 'Courier New', Courier, monospace;
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    padding: 10px; cursor: pointer; transition: all 0.2s; width: 100%;
+  }
+  .add-char-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .tone-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tone-pill {
+    background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text2); font-family: 'Courier New', Courier, monospace;
+    font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+    padding: 8px 14px; cursor: pointer; transition: all 0.2s;
+  }
+  .tone-pill:hover { border-color: var(--gold); color: var(--gold); }
+  .tone-pill.active { background: rgba(201,168,76,0.1); border-color: var(--gold); color: var(--gold); }
+
+  .modal-footer {
+    padding: 20px 32px 28px;
+    border-top: 1px solid var(--border);
+  }
+  .modal-launch-btn {
+    width: 100%; background: var(--gold); color: #0a0908;
+    font-family: 'Courier New', Courier, monospace; font-size: 13px;
+    font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+    padding: 18px; border: none; cursor: pointer;
+    clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+    transition: all 0.3s;
+  }
+  .modal-launch-btn:hover { background: var(--gold2); box-shadow: 0 8px 32px rgba(201,168,76,0.3); }
+
+  /* Custom genre card special style */
+  .genre-card.custom-card {
+    border-style: dashed;
+    border-color: rgba(201,168,76,0.3);
+    background: rgba(201,168,76,0.03);
+  }
+  .genre-card.custom-card:hover { border-style: solid; }
+  .custom-badge {
+    display: inline-block;
+    background: var(--gold); color: #0a0908;
+    font-family: 'Courier New', Courier, monospace; font-size: 8px;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 3px 7px; margin-bottom: 10px;
+  }
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .story-layout { grid-template-columns: 1fr; padding: 0 16px; }
+    .story-sidebar { display: none; }
+    .story-main { padding: 24px 0; border: none; }
+    .genres-grid { grid-template-columns: repeat(2, 1fr); padding: 0 16px 32px; }
+    .topbar { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay hidden" id="loading">
+  <div class="loading-logo">narrativa <span style="color:var(--red2);font-style:normal;">X</span></div>
+  <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+  <div class="loading-text" id="loading-text">Criando sua história...</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════
+     HOME SCREEN
+══════════════════════════ -->
+<div class="screen active" id="home">
+  <div class="home-bg-lines"></div>
+  <div class="home-orb o1"></div>
+  <div class="home-orb o2"></div>
+  <div class="home-content">
+    <div class="home-eyebrow">⚡ Histórias que se moldam a você</div>
+    <div class="home-title">
+      Narra<span>tiva</span> <span style="-webkit-text-fill-color:var(--red2);font-style:normal;font-size:0.7em;vertical-align:top;margin-top:12px;display:inline-block;">X</span>
+    </div>
+    <p class="home-sub">
+      Histórias interativas onde cada escolha muda tudo.<br>
+      Cada decisão é sua. Cada final também.
+    </p>
+    <button class="home-cta" onclick="goTo('genre-select')">
+      Começar Jornada
+      <span>→</span>
+    </button>
+    <div class="home-stats">
+<div class="stat"><div class="stat-num">10</div><div class="stat-label">Capítulos</div></div>
+      <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Histórias</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     GENRE SELECT
+══════════════════════════ -->
+<div class="screen" id="genre-select">
+  <div class="topbar">
+    <div class="topbar-logo">narrativa <span style="color:var(--red2);font-style:normal;">X</span></div>
+    <div class="topbar-nav">
+      <button class="nav-btn active">Nova História</button>
+      <button class="nav-btn" onclick="goTo('home')">← Início</button>
+    </div>
+  </div>
+
+  <div class="genre-header">
+    <div class="section-label">passo 01 de 01</div>
+    <h1 class="section-title">Escolha o <em>universo</em><br>da sua história</h1>
+  </div>
+
+  <div class="genres-grid" id="genres-grid"></div>
+
+  <div class="genre-action">
+    <button class="big-btn" id="start-btn" onclick="startStory()">
+      ✦ Criar Minha História ✦
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     STORY SCREEN
+══════════════════════════ -->
+<div class="screen" id="story">
+  <div class="topbar">
+    <div class="topbar-logo">narrativa <span style="color:var(--red2);font-style:normal;">X</span></div>
+    <div class="topbar-nav">
+      <span class="nav-btn" id="story-genre-tag">Terror</span>
+      <button class="nav-btn" onclick="if(confirm('Sair da história?')) goTo(\'genre-select\')">← Gêneros</button>
+    </div>
+  </div>
+  <div class="story-progress-bar"><div class="story-progress-fill" id="progress-fill" style="width:10%"></div></div>
+
+  <div class="story-layout">
+    <div class="story-main">
+      <div class="chapter-label" id="chapter-label">Capítulo 1</div>
+      <h2 class="chapter-title" id="chapter-title">...</h2>
+      <div class="story-image-wrap" id="story-image-wrap">
+        <div class="story-image-placeholder" id="story-img-placeholder">🌑</div>
+        <div class="image-caption" id="image-caption"></div>
+      </div>
+      <div class="story-text" id="story-text"></div>
+      <div class="cliffhanger" id="cliffhanger" style="display:none"></div>
+      <div class="choices-section" id="choices-section" style="display:none">
+        <div class="choices-title">— O que você faz? —</div>
+        <div class="choices-grid" id="choices-grid"></div>
+      </div>
+      <button class="continue-btn" id="continue-btn" onclick="nextChapter()">
+        Próximo capítulo <span>→</span>
+      </button>
+    </div>
+
+    <div class="story-sidebar">
+      <div class="sidebar-block">
+        <div class="sidebar-title">Capítulos</div>
+        <div class="chapters-list" id="chapters-list"></div>
+      </div>
+      <div class="sidebar-block">
+        <div class="sidebar-title">Suas escolhas</div>
+        <div class="choice-history" id="choice-history">
+          <div style="font-size:13px; color:var(--text3); font-style:italic;">Nenhuma escolha ainda...</div>
+        </div>
+      </div>
+      <div class="sidebar-block">
+        <div class="sidebar-title">Estatísticas</div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-box-num" id="stat-chap">1</div><div class="stat-box-label">Capítulo</div></div>
+          <div class="stat-box"><div class="stat-box-num" id="stat-choices">0</div><div class="stat-box-label">Escolhas</div></div>
+          <div class="stat-box"><div class="stat-box-num" id="stat-words">0</div><div class="stat-box-label">Palavras</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     ENDING SCREEN
+══════════════════════════ -->
+<div class="screen" id="ending">
+  <div class="topbar">
+    <div class="topbar-logo">narrativa <span style="color:var(--red2);font-style:normal;">X</span></div>
+    <div class="topbar-nav">
+      <button class="nav-btn" onclick="goTo('home')">← Início</button>
+    </div>
+  </div>
+  <div style="flex:1; display:flex; align-items:center; justify-content:center; flex-direction:column; padding:48px 24px; text-align:center;">
+    <div class="ending-emblem" id="ending-emblem">🏆</div>
+    <div class="ending-type" id="ending-type">Final Desbloqueado</div>
+    <h2 class="ending-title" id="ending-title">Título do Final</h2>
+    <p class="ending-text" id="ending-text">Texto do final...</p>
+    <div class="achievements-earned">
+      <div class="ach-title">Conquistas desbloqueadas</div>
+      <div class="ach-list" id="ach-list"></div>
+    </div>
+    <div class="ending-actions">
+      <button class="end-btn end-btn-primary" onclick="goTo('genre-select')">Nova História</button>
+      <button class="end-btn end-btn-secondary" onclick="startStory()">🔄 Jogar Novamente</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════
+const GENRES = [
+  { id:'terror',    name:'Terror',          emoji:'👁️',  desc:'Medos que rastejam no escuro', color:'rgba(192,57,43,0.15)' },
+  { id:'romance',   name:'Romance',         emoji:'🌹',  desc:'Amor que transforma destinos', color:'rgba(231,76,60,0.15)' },
+  { id:'misterio',  name:'Mistério',        emoji:'🔍',  desc:'Verdades escondidas à espreita', color:'rgba(52,73,94,0.3)' },
+  { id:'aventura',  name:'Aventura',        emoji:'⚔️',  desc:'Jornadas que definem heróis', color:'rgba(243,156,18,0.15)' },
+  { id:'humor',     name:'Humor',           emoji:'🎭',  desc:'O absurdo que revela a verdade', color:'rgba(26,188,156,0.15)' },
+  { id:'policial',  name:'Policial',        emoji:'🕵️',  desc:'Crimes que desafiam a mente', color:'rgba(52,152,219,0.15)' },
+  { id:'distopia',  name:'Distopia',        emoji:'🏭',  desc:'Futuros onde a liberdade falha', color:'rgba(127,140,141,0.2)' },
+  { id:'apocalipse',name:'Apocalipse',      emoji:'☢️',  desc:'O fim e o que sobrevive a ele', color:'rgba(230,126,34,0.15)' },
+  { id:'ficcao',    name:'Ficção Científica',emoji:'🚀',  desc:'Ciência que ultrapassa limites', color:'rgba(52,152,219,0.2)' },
+  { id:'fantasia',  name:'Fantasia',        emoji:'🐉',  desc:'Mundos além da imaginação', color:'rgba(155,89,182,0.2)' },
+  { id:'suspense',   name:'Suspense',         emoji:'🗝️',  desc:'Tensão que não deixa dormir',         color:'rgba(44,62,80,0.4)' },
+  { id:'escola',     name:'Vida Escolar',     emoji:'🏫',  desc:'Dramas e aventuras entre as aulas',   color:'rgba(52,152,219,0.15)' },
+  { id:'psicologico',name:'Psicológico',      emoji:'🧠',  desc:'Realidade, loucura e manipulação mental', color:'rgba(155,89,182,0.2)' },
+  { id:'historico',  name:'Histórico',        emoji:'⚔️',  desc:'Medieval, piratas, impérios e guerras antigas', color:'rgba(211,84,0,0.2)' },
+  { id:'puzzle',     name:'Puzzle / Escape',  emoji:'🔐',  desc:'Enigmas mortais e labirintos mentais', color:'rgba(26,188,156,0.15)' },
+  { id:'espionagem', name:'Espionagem',       emoji:'🕶️',  desc:'Agentes secretos, hackers e conspirações', color:'rgba(44,62,80,0.35)' },
+];
+
+const CHAPTER_EMOJIS = {
+  terror:'🌑', romance:'🌹', misterio:'🔍', aventura:'⚔️',
+  humor:'🎭', policial:'🕵️', distopia:'🏭', apocalipse:'☢️',
+  ficcao:'🚀', fantasia:'🐉', suspense:'🗝️'
+};
+
+// ── State ──
+let state = {
+  genre: null,
+  chapter: 0,
+  choices: [],
+  totalWords: 0,
+  startTime: null,
+  storyContext: '',
+  storyTitle: '',
+  chapterTitles: [],
+  conversationHistory: [],
+};
+
+// ══════════════════════════════════════════
+//  NAV
+// ══════════════════════════════════════════
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ══════════════════════════════════════════
+//  RENDER GENRES
+// ══════════════════════════════════════════
+function renderGenres() {
+  const grid = document.getElementById('genres-grid');
+  grid.innerHTML = GENRES.map(g => `
+    <div class="genre-card" id="genre-${g.id}" style="--card-accent:${g.color}" onclick="selectGenre('${g.id}')">
+      <div class="genre-corner"></div>
+      <span class="genre-emoji">${g.emoji}</span>
+      <div class="genre-name">${g.name}</div>
+      <div class="genre-desc">${g.desc}</div>
+    </div>
+  `).join('') + `
+    <div class="genre-card custom-card" onclick="openCustomModal()" style="--card-accent:rgba(201,168,76,0.08)">
+      <div class="genre-corner"></div>
+      <div class="custom-badge">NOVO</div>
+      <span class="genre-emoji">✍️</span>
+      <div class="genre-name">Criar Meu Gênero</div>
+      <div class="genre-desc">Defina universo, personagens, tom e premissa. A IA cria do seu jeito.</div>
+    </div>
+  `;
+}
+
+function selectGenre(id) {
+  document.querySelectorAll('.genre-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('genre-'+id).classList.add('selected');
+  state.genre = id;
+  document.getElementById('start-btn').classList.add('visible');
+}
+
+// ══════════════════════════════════════════
+//  LOADING
+// ══════════════════════════════════════════
+function showLoading(text='Gerando capítulo...') {
+  document.getElementById('loading-text').textContent = text;
+  document.getElementById('loading').classList.remove('hidden');
+}
+function hideLoading() {
+  document.getElementById('loading').classList.add('hidden');
+}
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ══════════════════════════════════════════
+//  SAFE JSON PARSER
+// ══════════════════════════════════════════
+function safeParseJSON(raw) {
+  // Remove markdown fences
+  let clean = raw.replace(/```json[\s\S]*?```|```[\s\S]*?```/g, m => {
+    const inner = m.replace(/^```json\n?|^```\n?|```$/g, '');
+    return inner;
+  });
+  clean = clean.replace(/```json|```/g, '').trim();
+
+  // Extract first JSON object
+  const start = clean.indexOf('{');
+  if (start === -1) throw new Error('Nenhum JSON encontrado na resposta');
+  clean = clean.slice(start);
+
+  // Try direct parse first
+  try { return JSON.parse(clean); } catch(e) {}
+
+  // JSON was likely truncated — try to recover by closing open strings/objects
+  try {
+    let fixed = fixTruncatedJSON(clean);
+    return JSON.parse(fixed);
+  } catch(e2) {
+    throw new Error('JSON inválido mesmo após tentativa de reparo: ' + e2.message);
+  }
+}
+
+function fixTruncatedJSON(str) {
+  // Count open braces/brackets and open strings
+  let result = str;
+  let inString = false;
+  let escape = false;
+  let depth = 0;
+  let brackets = [];
+
+  for (let i = 0; i < str.length; i++) {
+    const c = str[i];
+    if (escape) { escape = false; continue; }
+    if (c === '\\') { escape = true; continue; }
+    if (c === '"' && !escape) { inString = !inString; continue; }
+    if (inString) continue;
+    if (c === '{') { brackets.push('}'); depth++; }
+    else if (c === '[') { brackets.push(']'); depth++; }
+    else if (c === '}' || c === ']') { brackets.pop(); depth--; }
+  }
+
+  // If we ended inside a string, close it first
+  if (inString) result += '"';
+
+  // Remove trailing comma before closing
+  result = result.replace(/,\s*$/, '');
+
+  // Close all open brackets
+  result += brackets.reverse().join('');
+
+  return result;
+}
+
+// ══════════════════════════════════════════
+//  CLAUDE API
+// ══════════════════════════════════════════
+async function callClaude(messages, systemPrompt) {
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 4000,
+      system: systemPrompt,
+      messages: messages
+    })
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(`API error ${response.status}: ${err?.error?.message || response.statusText}`);
+  }
+  const data = await response.json();
+  if (!data.content || !data.content[0]) throw new Error('Resposta vazia da API');
+  return data.content[0].text;
+}
+
+// ══════════════════════════════════════════
+//  START STORY
+// ══════════════════════════════════════════
+async function startStory() {
+  if (!state.genre) { showToast('Escolha um gênero primeiro!'); return; }
+
+  state.chapter = 0;
+  state.choices = [];
+  state.totalWords = 0;
+  state.startTime = Date.now();
+  state.storyContext = '';
+  state.conversationHistory = [];
+
+  const genre = GENRES.find(g => g.id === state.genre);
+
+  showLoading('Criando sua história única...');
+
+  const systemPrompt = `Você é um escritor mestre de histórias interativas em português brasileiro. Crie histórias envolventes, cinematográficas e viciantes no gênero ${genre.name}.
+
+REGRAS FUNDAMENTAIS:
+1. Responda SEMPRE em JSON válido, sem markdown
+2. Histórias com 10 capítulos, estrutura: caps 1-3 introdução, 4-7 conflito/suspense, 8-9 clímax, 10 final
+3. Cada capítulo deve ter EXATAMENTE 3 parágrafos curtos e vívidos (máximo 300 palavras no total)
+4. Use linguagem rica, sensorial e imersiva
+5. SEMPRE termine capítulos 1-8 com cliffhanger perturbador
+6. Caps 1-3: 2-3 escolhas. Caps 4-7: 2-3 escolhas impactantes. Cap 8: escolha decisiva. Cap 9: revelação baseada em escolhas. Cap 10: final definido pelas escolhas
+7. As escolhas anteriores do usuário DEVEM impactar a narrativa de forma clara
+8. Gere imagens com emojis relevantes ao cena (campo "scene_emoji")
+9. Finais possíveis: trágico, esperançoso, ambíguo, redenção, revelação`;
+
+  try {
+    // Step 1: Generate story metadata
+    const initMsg = [{
+      role: 'user',
+      content: `Crie o início de uma história de ${genre.name}. Retorne JSON:
+{
+  "title": "título criativo da história",
+  "subtitle": "frase de efeito curta",
+  "chapter_titles": ["Cap1","Cap2","Cap3","Cap4","Cap5","Cap6","Cap7","Cap8","Cap9","Cap10"],
+  "chapter_title": "título do capítulo 1",
+  "text": "3 parágrafos do capítulo 1 - introdução envolvente com personagem e contexto (máx 300 palavras)",
+  "cliffhanger": "frase de cliffhanger perturbadora para o final do capítulo",
+  "choices": [
+    {"label": "Opção A: ação específica", "impact": "high"},
+    {"label": "Opção B: ação diferente", "impact": "medium"}
+  ],
+  "scene_emoji": "emoji que representa a cena visualmente"
+}`
+    }];
+
+    const raw = await callClaude(initMsg, systemPrompt);
+    const data = safeParseJSON(raw);
+
+    state.storyTitle = data.title;
+    state.chapterTitles = data.chapter_titles;
+    state.conversationHistory = [...initMsg, { role: 'assistant', content: raw }];
+
+    // Set up UI
+    document.getElementById('story-genre-tag').textContent = genre.name + ' ' + genre.emoji;
+    document.title = `${data.title} — Narrativa X`;
+
+    goTo('story');
+    renderChapter(data, 1);
+    renderSidebar();
+    hideLoading();
+
+  } catch(e) {
+    hideLoading();
+    console.error('startStory error:', e);
+    showToast('Erro: ' + (e.message || 'Tente novamente'));
+  }
+}
+
+// ══════════════════════════════════════════
+//  RENDER CHAPTER
+// ══════════════════════════════════════════
+function renderChapter(data, chapterNum) {
+  state.chapter = chapterNum;
+
+  // Progress
+  document.getElementById('progress-fill').style.width = (chapterNum * 10) + '%';
+  document.getElementById('stat-chap').textContent = chapterNum;
+
+  // Labels
+  document.getElementById('chapter-label').textContent = `Capítulo ${chapterNum} · ${state.storyTitle}`;
+  document.getElementById('chapter-title').textContent = data.chapter_title;
+
+  // Image placeholder with emoji
+  const placeholder = document.getElementById('story-img-placeholder');
+  placeholder.textContent = data.scene_emoji || CHAPTER_EMOJIS[state.genre] || '🌑';
+  document.getElementById('image-caption').textContent = `Capítulo ${chapterNum} — ${data.chapter_title}`;
+
+  // Text with typing effect
+  const textEl = document.getElementById('story-text');
+  textEl.innerHTML = '';
+  const paragraphs = data.text.split('\n').filter(p => p.trim());
+  let wordCount = 0;
+  paragraphs.forEach(p => {
+    const el = document.createElement('p');
+    el.textContent = p;
+    textEl.appendChild(el);
+    wordCount += p.split(' ').length;
+  });
+  state.totalWords += wordCount;
+  document.getElementById('stat-words').textContent = state.totalWords;
+
+  // Cliffhanger
+  const cliff = document.getElementById('cliffhanger');
+  if (data.cliffhanger && chapterNum < 10) {
+    cliff.textContent = '« ' + data.cliffhanger + ' »';
+    cliff.style.display = 'block';
+  } else {
+    cliff.style.display = 'none';
+  }
+
+  // Choices or Continue
+  const choicesSection = document.getElementById('choices-section');
+  const continueBtn = document.getElementById('continue-btn');
+  const choicesGrid = document.getElementById('choices-grid');
+
+  if (chapterNum === 10) {
+    // Final chapter
+    choicesSection.style.display = 'none';
+    continueBtn.classList.add('visible');
+    continueBtn.textContent = '✦ Ver meu final ✦';
+    continueBtn.onclick = showEnding;
+  } else if (data.choices && data.choices.length > 0) {
+    continueBtn.classList.remove('visible');
+    choicesSection.style.display = 'block';
+    const letters = ['A','B','C','D'];
+    choicesGrid.innerHTML = data.choices.map((c, i) => `
+      <button class="choice-btn" onclick="makeChoice('${c.label.replace(/'/g,"\\'")}', ${i})">
+        <span class="choice-letter">${letters[i]}</span>
+        ${c.label}
+      </button>
+    `).join('');
+  } else {
+    choicesSection.style.display = 'none';
+    continueBtn.classList.add('visible');
+    continueBtn.textContent = 'Próximo capítulo →';
+    continueBtn.onclick = nextChapter;
+  }
+
+  // Update time
+  // Scroll top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ══════════════════════════════════════════
+//  MAKE CHOICE
+// ══════════════════════════════════════════
+async function makeChoice(choiceText, choiceIndex) {
+  state.choices.push({ chapter: state.chapter, choice: choiceText });
+  document.getElementById('stat-choices').textContent = state.choices.length;
+
+  // Record in sidebar
+  const hist = document.getElementById('choice-history');
+  const tag = document.createElement('div');
+  tag.className = 'choice-tag';
+  tag.textContent = `Cap.${state.chapter}: ${choiceText.substring(0,40)}...`;
+  if (hist.querySelector('div[style]')) hist.innerHTML = '';
+  hist.appendChild(tag);
+
+  renderSidebar();
+  await nextChapter(choiceText);
+}
+
+// ══════════════════════════════════════════
+//  NEXT CHAPTER
+// ══════════════════════════════════════════
+async function nextChapter(choiceText = null) {
+  const nextCap = state.chapter + 1;
+
+  if (nextCap > 10) { showEnding(); return; }
+
+  showLoading(nextCap <= 3 ? 'Construindo o cenário...' : nextCap <= 7 ? 'Intensificando o conflito...' : nextCap === 8 || nextCap === 9 ? 'O clímax se aproxima...' : 'Selando seu destino...');
+
+  const choicesHistory = state.choices.map(c => `Cap.${c.chapter}: escolheu "${c.choice}"`).join('; ');
+  const phase = nextCap <= 3 ? 'INTRODUÇÃO' : nextCap <= 7 ? 'CONFLITO E SUSPENSE' : nextCap <= 9 ? 'CLÍMAX' : 'FINAL';
+
+  const userMsg = choiceText
+    ? `O usuário escolheu: "${choiceText}". Histórico de escolhas: [${choicesHistory}]. Escreva o capítulo ${nextCap} (fase: ${phase}, título previsto: "${state.chapterTitles[nextCap-1]}") considerando essa escolha. As consequências dessa decisão devem aparecer CLARAMENTE na narrativa.`
+    : `Escreva o capítulo ${nextCap} (fase: ${phase}, título previsto: "${state.chapterTitles[nextCap-1]}"). Histórico: [${choicesHistory}].`;
+
+  const prompt = userMsg + `\n\nRetorne JSON:
+{
+  "chapter_title": "título do capítulo",
+  "text": "3 parágrafos cinematográficos (máx 300 palavras)",
+  "cliffhanger": "${nextCap < 10 ? 'frase de cliffhanger perturbadora' : ''}",
+  "choices": ${nextCap < 10 ? '[{"label":"Opção A: ação","impact":"high"},{"label":"Opção B: alternativa","impact":"medium"}]' : '[]'},
+  "scene_emoji": "emoji da cena"
+}`;
+
+  state.conversationHistory.push({ role: 'user', content: prompt });
+
+  try {
+    const raw = await callClaude(state.conversationHistory, getSystemPrompt());
+    state.conversationHistory.push({ role: 'assistant', content: raw });
+
+    const data = safeParseJSON(raw);
+
+    hideLoading();
+    renderChapter(data, nextCap);
+    renderSidebar();
+
+    if (nextCap === 5) showToast('🔥 A história está ficando perigosa...');
+    if (nextCap === 8) showToast('⚡ O clímax chegou! Sua escolha agora é definitiva.');
+
+  } catch(e) {
+    hideLoading();
+    console.error('nextChapter error:', e);
+    showToast('Erro: ' + (e.message || 'Tente novamente'));
+  }
+}
+
+function getSystemPrompt() {
+  if (state.genre === '__custom__' && state.customData) {
+    const d = state.customData;
+    const charsText = d.characters.length ? d.characters.map(c => `"${c.name}" (${c.role})`).join(', ') : 'personagens da história';
+    const tonesText = d.tones.length ? d.tones.join(', ') : 'livre';
+    return `Você é um escritor mestre de histórias interativas em português brasileiro.
+Mantenha continuidade com: UNIVERSO: ${d.genre} | PERSONAGENS: ${charsText} | TOM: ${tonesText} | PREMISSA: ${d.synopsis}.
+Responda SEMPRE em JSON válido sem markdown. Máx 300 palavras por capítulo.`;
+  }
+  const genre = GENRES.find(g => g.id === state.genre);
+  return `Você é um escritor mestre de histórias interativas em português brasileiro no gênero ${genre.name}. Mantenha continuidade narrativa, linguagem rica e cinematográfica. Responda SEMPRE em JSON válido sem markdown.`;
+}
+
+// ══════════════════════════════════════════
+//  SIDEBAR
+// ══════════════════════════════════════════
+function renderSidebar() {
+  const list = document.getElementById('chapters-list');
+  const chapterNames = state.chapterTitles.length ? state.chapterTitles : Array.from({length:10},(_,i)=>`Capítulo ${i+1}`);
+  list.innerHTML = chapterNames.map((name, i) => {
+    const num = i + 1;
+    const cls = num < state.chapter ? 'done' : num === state.chapter ? 'active' : '';
+    return `<div class="chapter-item ${cls}"><div class="chapter-dot"></div><span>${num}. ${name.length > 20 ? name.substring(0,20)+'…' : name}</span></div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+//  ENDING
+// ══════════════════════════════════════════
+async function showEnding() {
+  showLoading('Escrevendo seu final único...');
+
+  const choicesHistory = state.choices.map(c => `Cap.${c.chapter}: "${c.choice}"`).join('; ');
+  const prompt = `Com base em todas as escolhas do usuário [${choicesHistory}], determine e descreva o final dessa história de ${state.storyTitle}. Retorne JSON:
+{
+  "ending_type": "Trágico|Esperançoso|Redenção|Ambíguo|Revelação",
+  "title": "Título poético do final",
+  "text": "2-3 parágrafos do final completo e satisfatório",
+  "emoji": "emoji que representa este final",
+  "achievements": ["conquista 1", "conquista 2", "conquista 3"]
+}`;
+
+  state.conversationHistory.push({ role: 'user', content: prompt });
+
+  try {
+    const raw = await callClaude(state.conversationHistory, getSystemPrompt());
+    const data = safeParseJSON(raw);
+
+    document.getElementById('ending-emblem').textContent = data.emoji || '🏆';
+    document.getElementById('ending-type').textContent = `Final ${data.ending_type}`;
+    document.getElementById('ending-title').textContent = data.title;
+    document.getElementById('ending-text').textContent = data.text;
+    document.getElementById('ach-list').innerHTML = (data.achievements || []).map(a => `<span class="ach-badge">🏅 ${a}</span>`).join('');
+
+    hideLoading();
+    goTo('ending');
+  } catch(e) {
+    hideLoading();
+    goTo('ending');
+    console.error(e);
+  }
+}
+
+
+// ══════════════════════════════════════════
+//  CUSTOM GENRE MODAL
+// ══════════════════════════════════════════
+function openCustomModal() {
+  document.getElementById('custom-modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeCustomModal() {
+  document.getElementById('custom-modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function addChar() {
+  const grid = document.getElementById('chars-grid');
+  const row = document.createElement('div');
+  row.className = 'char-row';
+  row.innerHTML = `
+    <input class="field-input" placeholder="Nome do personagem" data-char-name>
+    <input class="field-input" placeholder="Papel (herói, vilão, parceiro...)" data-char-role>
+    <button class="char-remove" onclick="removeChar(this)">−</button>
+  `;
+  grid.appendChild(row);
+}
+function removeChar(btn) {
+  const rows = document.querySelectorAll('#chars-grid .char-row');
+  if (rows.length > 1) btn.closest('.char-row').remove();
+  else showToast('Precisa de pelo menos um personagem!');
+}
+function toggleTone(pill) {
+  pill.classList.toggle('active');
+}
+
+async function startCustomStory() {
+  const genre    = document.getElementById('c-genre').value.trim();
+  const synopsis = document.getElementById('c-synopsis').value.trim();
+  const setting  = document.getElementById('c-setting').value.trim();
+  const era      = document.getElementById('c-era').value.trim();
+  const twist    = document.getElementById('c-twist').value.trim();
+
+  if (!genre) { showToast('Descreva o universo/gênero da história!'); return; }
+  if (!synopsis) { showToast('Adicione uma sinopse ou premissa!'); return; }
+
+  // Collect characters
+  const charRows = document.querySelectorAll('#chars-grid .char-row');
+  const characters = [];
+  charRows.forEach(row => {
+    const name = row.querySelector('[data-char-name]').value.trim();
+    const role = row.querySelector('[data-char-role]').value.trim();
+    if (name) characters.push({ name, role: role || 'personagem' });
+  });
+
+  // Collect tones
+  const tones = [...document.querySelectorAll('.tone-pill.active')].map(p => p.textContent);
+
+  // Build custom state
+  state.genre = '__custom__';
+  state.customData = { genre, synopsis, characters, setting, era, twist, tones };
+  state.chapter = 0;
+  state.choices = [];
+  state.totalWords = 0;
+  state.startTime = Date.now();
+  state.storyContext = '';
+  state.conversationHistory = [];
+
+  closeCustomModal();
+  showLoading('Construindo seu universo único...');
+
+  const charsText = characters.length
+    ? characters.map(c => `"${c.name}" (${c.role})`).join(', ')
+    : 'personagens a serem criados pela IA';
+
+  const tonesText = tones.length ? tones.join(', ') : 'livre';
+
+  const systemPrompt = `Você é um escritor mestre de histórias interativas em português brasileiro.
+Crie uma história totalmente personalizada com as seguintes especificações do usuário:
+- UNIVERSO/GÊNERO: ${genre}
+- PREMISSA: ${synopsis}
+- PERSONAGENS: ${charsText}
+- CENÁRIO: ${setting || 'a definir'}
+- ÉPOCA: ${era || 'a definir'}
+- TOM: ${tonesText}
+- ELEMENTO SURPRESA: ${twist || 'nenhum especificado'}
+
+REGRAS FUNDAMENTAIS:
+1. Responda SEMPRE em JSON válido, sem markdown
+2. Respeite RIGOROSAMENTE as especificações do usuário — personagens, universo e premissa
+3. Histórias com 10 capítulos: caps 1-3 introdução, 4-7 conflito, 8-9 clímax, 10 final
+4. Cada capítulo: EXATAMENTE 3 parágrafos curtos e vívidos (máx 300 palavras)
+5. Use linguagem rica, sensorial e imersiva no tom especificado
+6. SEMPRE termine caps 1-8 com cliffhanger perturbador
+7. Caps 1-3: 2-3 escolhas. Caps 4-7: 2-3 escolhas impactantes. Cap 8: escolha decisiva
+8. As escolhas do usuário DEVEM impactar a narrativa de forma clara
+9. ${twist ? 'Incorpore o elemento surpresa de forma natural na narrativa' : 'Crie reviravoltas surpreendentes'}
+10. Finais possíveis: trágico, esperançoso, ambíguo, redenção, revelação`;
+
+  try {
+    const initMsg = [{
+      role: 'user',
+      content: `Crie o início dessa história personalizada. Retorne JSON:
+{
+  "title": "título criativo que capture a essência da história",
+  "subtitle": "frase de efeito curta",
+  "chapter_titles": ["Cap1","Cap2","Cap3","Cap4","Cap5","Cap6","Cap7","Cap8","Cap9","Cap10"],
+  "chapter_title": "título do capítulo 1",
+  "text": "3 parágrafos de introdução envolvente usando os personagens e universo definidos (máx 300 palavras)",
+  "cliffhanger": "frase de cliffhanger perturbadora",
+  "choices": [
+    {"label": "Opção A: ação específica", "impact": "high"},
+    {"label": "Opção B: ação diferente", "impact": "medium"}
+  ],
+  "scene_emoji": "emoji que representa a cena"
+}`
+    }];
+
+    const raw = await callClaude(initMsg, systemPrompt);
+    const data = safeParseJSON(raw);
+
+    state.storyTitle = data.title;
+    state.chapterTitles = data.chapter_titles;
+    state.conversationHistory = [...initMsg, { role: 'assistant', content: raw }];
+
+    document.getElementById('story-genre-tag').textContent = '✍️ ' + genre.substring(0, 20);
+    document.title = `${data.title} — Narrativa X`;
+
+    goTo('story');
+    renderChapter(data, 1);
+    renderSidebar();
+    hideLoading();
+
+  } catch(e) {
+    hideLoading();
+    console.error('startCustomStory error:', e);
+    showToast('Erro: ' + (e.message || 'Tente novamente'));
+  }
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+renderGenres();
+</script>
+<!-- ══════════════════════════
+     CUSTOM GENRE MODAL
+══════════════════════════ -->
+<div class="modal-overlay" id="custom-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-header-text">
+        <div class="modal-eyebrow">✦ Criação Livre</div>
+        <div class="modal-title">Sua Própria História</div>
+      </div>
+      <button class="modal-close" onclick="closeCustomModal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Gênero / Universo -->
+      <div class="field-group">
+        <div class="field-label">🌍 Universo / Gênero <span>— Descreva o mundo da história</span></div>
+        <input class="field-input" id="c-genre" type="text"
+          placeholder="Ex: Steampunk com magia proibida, Cyberpunk distópico, Faroeste sobrenatural...">
+      </div>
+
+      <!-- Sinopse -->
+      <div class="field-group">
+        <div class="field-label">📖 Sinopse / Premissa <span>— O que acontece nessa história?</span></div>
+        <textarea class="field-textarea" id="c-synopsis" rows="3"
+          placeholder="Ex: Um detetive com memórias falsas precisa resolver seu próprio desaparecimento antes que alguém apague a última pista..."></textarea>
+      </div>
+
+      <!-- Personagens -->
+      <div class="field-group">
+        <div class="field-label">👤 Personagens <span>— Nome e papel na história</span></div>
+        <div class="chars-grid" id="chars-grid">
+          <div class="char-row">
+            <input class="field-input" placeholder="Nome do personagem" data-char-name>
+            <input class="field-input" placeholder="Papel (herói, vilão, parceiro...)" data-char-role>
+            <button class="char-remove" onclick="removeChar(this)">−</button>
+          </div>
+        </div>
+        <button class="add-char-btn" onclick="addChar()">+ Adicionar personagem</button>
+      </div>
+
+      <!-- Cenário e Época -->
+      <div class="field-row">
+        <div class="field-group">
+          <div class="field-label">🗺️ Cenário</div>
+          <input class="field-input" id="c-setting" type="text" placeholder="Ex: Cidade submersa, Floresta mágica...">
+        </div>
+        <div class="field-group">
+          <div class="field-label">⏳ Época</div>
+          <input class="field-input" id="c-era" type="text" placeholder="Ex: Futuro distante, Idade Média...">
+        </div>
+      </div>
+
+      <!-- Tom da história -->
+      <div class="field-group">
+        <div class="field-label">🎭 Tom da história <span>— Escolha um ou mais</span></div>
+        <div class="tone-pills">
+          <div class="tone-pill" onclick="toggleTone(this)">Sombrio</div>
+          <div class="tone-pill" onclick="toggleTone(this)">Épico</div>
+          <div class="tone-pill" onclick="toggleTone(this)">Romântico</div>
+          <div class="tone-pill" onclick="toggleTone(this)">Cômico</div>
+          <div class="tone-pill" onclick="toggleTone(this)">Tenso</div>
+          <div class="tone-pill" onclick="toggleTone(this)">Filosófico</div>
+          <div class="tone-pill" onclick="toggleTone(this)">Melancólico</div>
+          <div class="tone-pill" onclick="toggleTone(this)">Esperançoso</div>
+          <div class="tone-pill" onclick="toggleTone(this)">Perturbador</div>
+          <div class="tone-pill" onclick="toggleTone(this)">Aventureiro</div>
+        </div>
+      </div>
+
+      <!-- Elemento especial -->
+      <div class="field-group">
+        <div class="field-label">⚡ Elemento surpresa <span>— Algo que deve aparecer na história (opcional)</span></div>
+        <input class="field-input" id="c-twist" type="text"
+          placeholder="Ex: O vilão é o narrador, existe uma traição inesperada, há um objeto mágico misterioso...">
+      </div>
+
+    </div>
+
+    <div class="modal-footer">
+      <button class="modal-launch-btn" onclick="startCustomStory()">
+        ✦ Criar Minha História Personalizada ✦
+      </button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
